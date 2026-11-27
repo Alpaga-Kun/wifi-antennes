@@ -21,6 +21,17 @@ namespace WifiAntennes
     class InfoList : Canvas
     {
         public List<InfoItem> Items = new List<InfoItem>();
+        float scroll, content;
+
+        public InfoList() { SetStyle(ControlStyles.Selectable, true); }
+        protected override void OnMouseEnter(EventArgs e) { base.OnMouseEnter(e); if (content > Height) Focus(); }
+        protected override void OnMouseWheel(MouseEventArgs e)
+        {
+            base.OnMouseWheel(e);
+            float max = Math.Max(0, content - Height);
+            scroll = Math.Max(0, Math.Min(max, scroll - e.Delta / 2f));
+            Invalidate();
+        }
 
         static Color LevelColor(int l)
         {
@@ -51,7 +62,8 @@ namespace WifiAntennes
             g.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
             g.Clear(BackColor);
             float k = g.DpiX / 96f;
-            float y = 0, tx = 34 * k, tw = Width - tx - 2 * k;
+            if (scroll > Math.Max(0, content - Height)) scroll = Math.Max(0, content - Height);
+            float y = -scroll, tx = 34 * k, tw = Width - tx - 8 * k;
             using (var fi = Theme.Icon(11f))
             using (var ft = Theme.Ui(9.5f, FontStyle.Bold))
             using (var fd = Theme.Ui(8.5f))
@@ -60,7 +72,6 @@ namespace WifiAntennes
             {
                 foreach (var it in Items)
                 {
-                    if (y > Height) break;
                     Color c = LevelColor(it.Level);
                     string glyph = it.Level >= 0 ? LevelGlyph(it.Level) : it.Glyph;
                     using (var b = new SolidBrush(Color.FromArgb(40, c))) g.FillEllipse(b, 2 * k, y + 1 * k, 24 * k, 24 * k);
@@ -70,10 +81,17 @@ namespace WifiAntennes
                         g.DrawString(glyph, fi, b, 14 * k - gs.Width / 2, y + 13 * k - gs.Height / 2 + 1 * k);
                     }
                     var ts = g.MeasureString(it.Title, ft, (int)tw);
-                    g.DrawString(it.Title, ft, it.Level >= 2 ? new SolidBrush(c) : fg, new RectangleF(tx, y, tw, ts.Height));
+                    using (var tb = new SolidBrush(it.Level >= 2 ? c : Theme.Fg)) g.DrawString(it.Title, ft, tb, new RectangleF(tx, y, tw, ts.Height));
                     var ds = g.MeasureString(it.Detail ?? "", fd, (int)tw);
                     g.DrawString(it.Detail ?? "", fd, mu, new RectangleF(tx, y + ts.Height, tw, ds.Height + 2));
                     y += Math.Max(28 * k, ts.Height + ds.Height) + 9 * k;
+                }
+                content = y + scroll;
+                if (content > Height + 1)
+                {
+                    // ascenseur discret : il reste du texte, la molette fait defiler
+                    float th = Math.Max(20 * k, Height * Height / content), ty = (Height - th) * scroll / (content - Height);
+                    using (var b = new SolidBrush(Color.FromArgb(120, Theme.Muted))) g.FillRectangle(b, Width - 4 * k, ty, 3 * k, th);
                 }
             }
         }
@@ -105,11 +123,13 @@ namespace WifiAntennes
             ResumeLayout(false);
             main.Scanned += OnScan;
             FormClosed += (s, e) => main.Scanned -= OnScan;
+            if (main.LastScan != null) OnScan(main.LastScan);
         }
 
         protected override void OnLoad(EventArgs e)
         {
             base.OnLoad(e);
+            if (!TopLevel) return;
             var wa = Screen.FromControl(main).WorkingArea;
             int x = main.Left + (main.Width - Width) / 2, y = main.Top + (main.Height - Height) / 2;
             Location = new Point(Math.Max(wa.Left, Math.Min(x, wa.Right - Width)), Math.Max(wa.Top, Math.Min(y, wa.Bottom - Height)));
@@ -131,14 +151,12 @@ namespace WifiAntennes
             var cDiag = new Card("Diagnostic en direct") { Location = P(20, 62), Size = Z(430, 436) };
             Controls.Add(cDiag);
             diag = new InfoList { Location = P(12, 32), Size = Z(408, 396) };
-            diag.Items.Add(new InfoItem(1, "En attente du prochain scan…", "Le diagnostic se met à jour toutes les ~2,5 s."));
+            diag.Items.Add(new InfoItem(1, "En attente du prochain scan…", "Le diagnostic se met à jour à chaque scan."));
             cDiag.Controls.Add(diag);
 
             var cTips = new Card("Ce qui marche le mieux") { Location = P(460, 62), Size = Z(440, 436) };
             Controls.Add(cTips);
-            var scroll = new Panel { Location = P(12, 32), Size = Z(422, 396), AutoScroll = true, BackColor = Theme.Card };
-            cTips.Controls.Add(scroll);
-            tips = new InfoList { Location = new Point(0, 0), Size = Z(398, 560) };
+            tips = new InfoList { Location = P(12, 32), Size = Z(420, 396) };
             tips.Items.AddRange(new[]
             {
                 new InfoItem("", "Antennes en hauteur et dégagées", "Rien de métallique devant (boîtier, bureau, radiateur) ; décolle la tour du mur et sors-la de sous le bureau."),
@@ -150,8 +168,7 @@ namespace WifiAntennes
                 new InfoItem("", "Pilote à jour", "Un pilote récent (Windows Update → options avancées → mises à jour facultatives, ou site du fabricant) corrige souvent les décrochages."),
                 new InfoItem("", "Le câble reste imbattable", "Si une prise Ethernet existe, c'est la solution la plus stable : aucun réglage d'antenne n'en approchera."),
             });
-            scroll.Controls.Add(tips);
-            tips.MouseEnter += (s, e) => scroll.Focus();   // molette de la souris
+            cTips.Controls.Add(tips);
 
             var b1 = new IconButton("", "Réglages Wi-Fi Windows") { Location = P(20, 508), Size = Z(196, 34) };
             var b2 = new IconButton("", "Connexions réseau (carte)") { Location = P(222, 508), Size = Z(206, 34) };
@@ -178,7 +195,7 @@ namespace WifiAntennes
             string ssid = main.SelectedSsid;
             lblSub.Text = "Réseau analysé : " + (ssid ?? "?") + "    •    mis à jour à " + r.Time.ToString("HH:mm:ss");
             var items = new List<InfoItem>();
-            var mine = r.Networks.Where(n => n.Ssid == ssid).OrderByDescending(n => n.Rssi).ToList();
+            var mine = r.Networks.Where(n => n.Ssid == ssid && n.Fresh).OrderByDescending(n => n.Rssi).ToList();
             if (mine.Count == 0)
             {
                 items.Add(new InfoItem(3, "Réseau introuvable", "Aucune borne « " + ssid + " » captée lors de ce scan."));

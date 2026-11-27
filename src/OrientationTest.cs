@@ -192,7 +192,7 @@ namespace WifiAntennes
     // ------------------------------------------------------------------ Fenetre du test
     class OrientationTest : Form
     {
-        const int Needed = 6;     // scans par position (~15 s)
+        const int Needed = 5;     // mesures par position
         readonly MainForm main;
         readonly List<Trial> trials = new List<Trial>();
         float k = 1f;
@@ -232,8 +232,9 @@ namespace WifiAntennes
             BuildUi();
             ResumeLayout(false);
 
-            main.Scanned += OnScan;
-            FormClosed += (s, e) => main.Scanned -= OnScan;
+            main.Sampled += OnSample;
+            main.TargetChanged += () => ResetAll("Réseau ou borne changé : mesures du test effacées.");
+            FormClosed += (s, e) => main.Sampled -= OnSample;
             ShowTrial(0);
             UpdateVerdict();
             UpdateButtons();
@@ -242,6 +243,7 @@ namespace WifiAntennes
         protected override void OnLoad(EventArgs e)
         {
             base.OnLoad(e);
+            if (!TopLevel) return;
             var wa = Screen.FromControl(main).WorkingArea;
             int x = main.Left + (main.Width - Width) / 2, y = main.Top + (main.Height - Height) / 2;
             Location = new Point(Math.Max(wa.Left, Math.Min(x, wa.Right - Width)), Math.Max(wa.Top, Math.Min(y, wa.Bottom - Height)));
@@ -372,7 +374,7 @@ namespace WifiAntennes
             {
                 trials[current].Samples.Clear();
                 trials[current].Recheck.Clear();
-                lblStatus.Text = "Mesure en cours : ne touche plus aux antennes (~15 s).";
+                lblStatus.Text = "Mesure en cours : ne touche plus aux antennes (~" + Math.Round((Needed + 1) * main.CycleMs / 1000) + " s).";
             }
             target = trials[current];
             measuring = true; recheck = isRecheck; skip = 1;
@@ -394,18 +396,19 @@ namespace WifiAntennes
             UpdateVerdict();
         }
 
-        void OnScan(ScanResult r)
+        // Une mesure par cycle de scan ; un scan ou la borne n'a pas ete recue ne compte pas
+        void OnSample(Sample smp)
         {
-            if (IsDisposed) return;
+            if (IsDisposed || !smp.CycleEnd) return;
             string ssid = main.SelectedSsid;
-            lblSub.Text = "Réseau mesuré : " + (ssid ?? "?") + "    •    " + Needed + " scans par position (~15 s), le premier scan après ton clic est ignoré.";
-            var nets = r.Networks.Where(n => n.Ssid == ssid).ToList();
-            if (nets.Count == 0)
+            lblSub.Text = "Réseau mesuré : " + (ssid ?? "?") + "    •    " + Needed + " mesures par position (~" + Math.Round(Needed * main.CycleMs / 1000) + " s), la première après ton clic est ignorée.";
+            if (!smp.Rssi.HasValue)
             {
-                lblLive.Text = "Réseau introuvable pour l'instant…"; lblLive.ForeColor = Theme.Muted;
+                lblLive.Text = measuring ? "Borne non reçue sur ce scan : mesure ignorée…" : "Réseau non reçu pour l'instant…";
+                lblLive.ForeColor = Theme.Muted;
                 return;
             }
-            int best = nets.Max(n => n.Rssi);
+            int best = smp.Rssi.Value;
             if (!measuring)
             {
                 lblLive.Text = "Signal en direct : " + best + " dBm (" + Theme.LevelName(best) + ")";
@@ -426,7 +429,7 @@ namespace WifiAntennes
         void Finish()
         {
             measuring = false;
-            SystemSounds.Asterisk.Play();
+            if (main.SoundOn) SystemSounds.Asterisk.Play();
             ranking.Invalidate();
             UpdateVerdict();
             if (recheck)
@@ -443,7 +446,7 @@ namespace WifiAntennes
             }
             else
             {
-                SystemSounds.Exclamation.Play();
+                if (main.SoundOn) SystemSounds.Exclamation.Play();
                 lblStatus.Text = "Toutes les positions sont mesurées : regarde le classement et le verdict.";
                 ShowTrial(current);
             }

@@ -5,30 +5,36 @@
 <h1 align="center">Wi-Fi Antennes</h1>
 
 <p align="center">
-  📶 Trouve la meilleure position pour les antennes Wi-Fi de ton PC, en temps réel.
+  📶 Mesure, place et optimise la réception Wi-Fi de ton PC — même connecté à un autre réseau.
 </p>
 
 ---
 
 Tu as une carte Wi-Fi avec des antennes à l'arrière de ta tour et une connexion qui décroche ?
-**Wi-Fi Antennes** scanne les bornes autour de toi toutes les ~2,5 s et te montre en direct si le signal
-**s'améliore ou se dégrade** pendant que tu bouges les antennes.
+**Wi-Fi Antennes** mesure en direct le signal d'un réseau **que tu choisis** (même si tu es connecté à un
+autre), t'aide à **orienter les antennes** et **corrige automatiquement** les réglages Windows et de la carte
+qui font perdre du signal — le tout **sans jamais se connecter au réseau que tu analyses**, par simple écoute
+des bornes.
 
-## ✨ Fonctionnalités
+> 🔒 L'application lit seulement ce que les bornes diffusent en clair dans l'air (canal, norme, charge). Elle
+> ne se connecte pas aux réseaux des autres, n'intercepte aucun trafic et ne contient aucun outil d'intrusion.
+
+## 🧭 Six pages
 
 | | |
 |---|---|
-| 🎯 **Jauge en direct** | Signal en dBm de la meilleure borne du réseau choisi, coloré selon le niveau (très faible → excellent) |
-| 📈 **Tendance** | « +4 dB : mieux qu'au départ » / « moins bien » par rapport à une position de référence |
-| 🏆 **Record** | Le meilleur signal obtenu est marqué sur la jauge, avec un **son** à chaque nouveau record (pratique quand tu es derrière le PC) |
-| 🕒 **Historique** | Courbe des ~3 dernières minutes avec les seuils de qualité |
-| 📡 **Bornes captées** | Bande (2,4 / 5 / 6 GHz), canal, signal de chaque borne, et celle à laquelle tu es connecté |
-| 📝 **Positions notées** | Décris chaque position testée (« antennes verticales, en haut du bureau »…), la meilleure est mise en évidence |
-| 💾 **Export CSV** | Exporte tes positions notées pour les comparer |
-| 📌 **Premier plan** | La fenêtre reste au-dessus des autres pendant les essais |
-| 🔁 **Mémoire du réseau** | Le dernier réseau choisi est retenu au prochain lancement |
-| 🧪 **Test d'orientation guidé** | Fait passer les antennes par 5 orientations types (+ tes positions perso), mesure chacune sur 6 scans, classe les résultats et dit si l'écart est **réel ou juste du bruit** |
-| 💡 **Conseils & diagnostic en direct** | Détecte le brouillage sur le canal de ta borne (ex. un partage de connexion), la meilleure bande (2,4 / 5 GHz), les sauts entre bornes, une connexion accrochée à une borne faible, un canal saturé… et liste ce qui améliore vraiment la réception |
+| 🏠 **Tableau de bord** | Jauge en direct, historique, bornes captées, positions notées et le conseil le plus utile du moment. Choisis en haut le **réseau à optimiser** ; clique une borne pour **suivre précisément celle-ci**. |
+| 📡 **Orientation en direct** | Grand affichage + **bip dont la hauteur suit le signal** (aigu = mieux) pour régler sans regarder l'écran, et un **assistant antenne par antenne** qui te dit quel sens essayer (« antenne 1, un cran vers la droite → »), mesure le gain et te fait converger vers le meilleur réglage. |
+| 🎯 **Test guidé** | Fait passer les antennes par 5 orientations types (+ tes positions perso), mesure chacune sur plusieurs scans, classe les résultats et dit si l'écart est **réel ou juste du bruit**. |
+| 📊 **Tests pro** | Cinq tests chiffrés avec verdict : **stabilité** (médiane, pire 10 %, variations), **canaux & brouillage**, **bornes du réseau** (norme, largeur, charge), **qualité de liaison** (latence, gigue, pertes) et **historique des coupures** sur 7 jours. Rapport exportable pour un ticket d'assistance. |
+| ⚡ **Optimiser** | Détecte et **corrige automatiquement** les réglages qui dégradent le Wi-Fi (mode d'alimentation, veille PCIe, économie d'énergie de la carte, itinérance, bande privilégiée, largeur de canal), peut **basculer sur la meilleure borne**, et **remet tout à l'état initial** en un clic (chaque valeur modifiée est sauvegardée avant). |
+| 💡 **Conseils** | Diagnostic en direct + ce qui améliore vraiment la réception (hauteur, antenne déportée, adaptateur USB, câble). |
+
+## ✨ En plus
+
+- **Réseau cible indépendant de la connexion** : optimise « WiFi ECLA » tout en restant connecté à un partage de connexion.
+- **Mesures fraîches** : les valeurs périmées des bornes sont écartées, pour ne pas lire un vieux signal.
+- **Suivi d'une borne précise**, export CSV, mémoire du dernier réseau, fenêtre toujours visible, son activable.
 
 ## ⬇️ Installation
 
@@ -91,7 +97,7 @@ Bouton **Conseils** en haut : à gauche, un diagnostic recalculé à chaque scan
 
 - Lecture des bornes via l'**API Wi-Fi native de Windows** (`wlanapi.dll` : `WlanScan`, `WlanGetNetworkBssList`).
 - Interface **WinForms** dessinée sur mesure (thème sombre, icônes Segoe Fluent), compatible écrans haute résolution.
-- Un seul fichier source : [`src/WifiAntennes.cs`](src/WifiAntennes.cs).
+- Sources en C# dans [`src/`](src) : moteur de mesure, tableau de bord, orientation en direct, tests pro, optimisation.
 
 > 🔒 Sur Windows 11, l'accès à la liste des bornes Wi-Fi nécessite que la **localisation** soit autorisée pour les applications de bureau
 > (*Paramètres → Confidentialité et sécurité → Localisation*). L'application ne lit ni n'envoie ta position : tout reste en local.
@@ -103,10 +109,7 @@ Bouton **Conseils** en haut : à gauche, un diagnostic recalculé à chaque scan
 | 🌐 **Aucune connexion réseau** | L'application ne contacte aucun serveur : pas de télémétrie, pas de mise à jour automatique, pas de publicité. |
 | 👤 **Aucune donnée personnelle collectée** | Seul le nom du dernier réseau choisi est enregistré localement (`%APPDATA%\WifiAntennes\reseau.txt`). Les positions notées restent en mémoire, sauf si tu les exportes toi-même en CSV. |
 | 🛡️ **Droits standard** | Pas de droits administrateur demandés, aucune modification de la configuration Wi-Fi ou du système : lecture seule. |
-| 🧩 **Anti DLL hijacking** | Les DLL natives ne sont chargées que depuis `System32` (jamais depuis le dossier de l'exe, par ex. *Téléchargements*). |
-| 📄 **Export CSV protégé** | Les noms de réseaux (choisis par n'importe qui à portée) sont neutralisés contre l'injection de formules Excel. |
-| 🧱 **Lecture mémoire bornée** | Les données renvoyées par l'API Wi-Fi sont lues sans jamais dépasser la taille annoncée par Windows. |
-| 📦 **Zéro dépendance** | Un seul fichier source, compilable avec le compilateur intégré à Windows : rien à télécharger, rien à faire confiance en plus. |
+| 📦 **Zéro dépendance** | Quelques fichiers source, compilables avec le compilateur intégré à Windows : rien à télécharger, rien à faire confiance en plus. |
 
 **Vérifier l'exe téléchargé** : compare son empreinte avec celle indiquée dans la release :
 
