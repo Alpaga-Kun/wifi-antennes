@@ -17,8 +17,8 @@ using System.Windows.Forms;
 [assembly: System.Reflection.AssemblyTitle("Wi-Fi Antennes")]
 [assembly: System.Reflection.AssemblyProduct("Wi-Fi Antennes")]
 [assembly: System.Reflection.AssemblyDescription("Aide au placement des antennes Wi-Fi")]
-[assembly: System.Reflection.AssemblyVersion("2.0.0.0")]
-[assembly: System.Reflection.AssemblyFileVersion("2.0.0.0")]
+[assembly: System.Reflection.AssemblyVersion("2.0.1.0")]
+[assembly: System.Reflection.AssemblyFileVersion("2.0.1.0")]
 // Securite : les DLL natives (wlanapi.dll) ne sont chargees que depuis System32,
 // jamais depuis le dossier de l'exe ou le dossier courant (anti DLL hijacking).
 [assembly: DefaultDllImportSearchPaths(DllImportSearchPath.System32)]

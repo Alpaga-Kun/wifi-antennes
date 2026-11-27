@@ -217,13 +217,17 @@ namespace WifiAntennes
         }
 
         // Lance un script PowerShell avec elevation (invite Windows). Renvoie null si tout s'est bien passe.
+        // Le script est ecrit en clair dans un fichier .ps1 lisible et execute avec -File : pas de commande
+        // encodee en base64 (que les antivirus signalent a juste titre comme suspecte). Le fichier est supprime ensuite.
         static string RunElevated(string script)
         {
+            string file = Path.Combine(MainForm.DataDir, "reglage-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") + ".ps1");
             try
             {
-                string b64 = Convert.ToBase64String(Encoding.Unicode.GetBytes("$ErrorActionPreference='Stop'\r\ntry {\r\n" + script + "\r\n} catch { exit 3 }\r\nexit 0"));
+                Directory.CreateDirectory(MainForm.DataDir);
+                File.WriteAllText(file, "# Wi-Fi Antennes - réglages appliqués à ta demande\r\n$ErrorActionPreference='Stop'\r\ntry {\r\n" + script + "\r\n} catch { exit 3 }\r\nexit 0", new UTF8Encoding(false));
                 var psi = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, @"WindowsPowerShell\v1.0\powershell.exe"),
-                    "-NoProfile -NonInteractive -ExecutionPolicy Bypass -WindowStyle Hidden -EncodedCommand " + b64)
+                    "-NoProfile -NonInteractive -ExecutionPolicy Bypass -WindowStyle Hidden -File \"" + file + "\"")
                 { UseShellExecute = true, Verb = "runas", WindowStyle = ProcessWindowStyle.Hidden };
                 using (var p = Process.Start(psi))
                 {
@@ -233,6 +237,7 @@ namespace WifiAntennes
             }
             catch (Win32Exception ex) { return ex.NativeErrorCode == 1223 ? "Autorisation refusée : rien n'a été modifié." : ex.Message; }
             catch (Exception ex) { return ex.Message; }
+            finally { try { File.Delete(file); } catch { } }
         }
 
         static int PowerIndex(string scheme, string sub, string setting)
